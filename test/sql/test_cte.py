@@ -2229,6 +2229,64 @@ class CTETest(fixtures.TestBase, AssertsCompiledSQL):
             "SELECT increasing.val FROM increasing",
         )
 
+    def test_recursive_union_all_limit(self):
+        cte = select(literal(0).label("n")).cte(
+            "numbers", recursive=True
+        )
+
+        recursive = select(cte.c.n + 1).where(cte.c.n < 10)
+
+        union_cte = cte.union_all(recursive)
+        limited_cte = union_cte.limit(10)
+
+        stmt = select(limited_cte.c.n)
+
+        self.assert_compile(
+            stmt,
+            "WITH RECURSIVE numbers(n) AS "
+            "(SELECT :param_1 AS n UNION ALL "
+            "SELECT numbers.n + :n_1 AS anon_1 "
+            "FROM numbers WHERE numbers.n < :n_2 "
+            "LIMIT :param_2) "
+            "SELECT numbers.n FROM numbers",
+        )
+
+
+    def test_recursive_union_all_offset(self):
+        cte = select(literal(0).label("n")).cte(
+            "numbers", recursive=True
+        )
+
+        recursive = select(cte.c.n + 1).where(cte.c.n < 10)
+
+        union_cte = cte.union_all(recursive)
+        offset_cte = union_cte.offset(5)
+
+        assert offset_cte.element._offset_clause is not None
+        assert union_cte.element._offset_clause is None
+
+
+    def test_cte_limit_reset(self):
+        cte = select(literal(1).label("n")).cte("numbers")
+
+        limited = cte.limit(10)
+        reset = limited.limit(None)
+
+        assert limited.element._limit_clause is not None
+        assert reset.element._limit_clause is None
+        assert cte.element._limit_clause is None
+
+
+    def test_cte_offset_reset(self):
+        cte = select(literal(1).label("n")).cte("numbers")
+
+        offset = cte.offset(10)
+        reset = offset.offset(None)
+
+        assert offset.element._offset_clause is not None
+        assert reset.element._offset_clause is None
+        assert cte.element._offset_clause is None
+
 
 class NestingCTETest(fixtures.TestBase, AssertsCompiledSQL):
     __dialect__ = "default_enhanced"

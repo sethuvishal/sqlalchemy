@@ -2371,6 +2371,34 @@ class CTE(
             _suffixes=self._suffixes,
         )
 
+    def limit(self, limit: _LimitOffsetType) -> CTE[_KeyColCC_co]:
+        """Return a new CTE with a LIMIT applied."""
+
+        return CTE._construct(
+            self.element.limit(limit),
+            name=self.name,
+            recursive=self.recursive,
+            nesting=self.nesting,
+            _restates=self._get_reference_cte(),
+            _prefixes=self._prefixes,
+            _suffixes=self._suffixes,
+        )
+
+
+    def offset(self, offset: _LimitOffsetType) -> CTE[_KeyColCC_co]:
+        """Return a new CTE with an OFFSET applied."""
+
+        return CTE._construct(
+            self.element.offset(offset),
+            name=self.name,
+            recursive=self.recursive,
+            nesting=self.nesting,
+            _restates=self._get_reference_cte(),
+            _prefixes=self._prefixes,
+            _suffixes=self._suffixes,
+        )
+
+
     def _get_reference_cte(self) -> CTE[_KeyColCC_co]:
         """
         A recursive CTE is updated to attach the recursive part.
